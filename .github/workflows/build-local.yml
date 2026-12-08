@@ -1,0 +1,35 @@
+name: Build VoiceInk (local, ad-hoc signed)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          swift --version
+
+      - name: Cache whisper.xcframework
+        uses: actions/cache@v4
+        with:
+          path: ~/VoiceInk-Dependencies
+          key: whisper-${{ runner.os }}-${{ hashFiles('Makefile') }}
+
+      - name: Build
+        run: make local LOCAL_CODESIGN_IDENTITY=-
+
+      - name: Zip app
+        run: ditto -c -k --keepParent ~/Downloads/VoiceInk.app VoiceInk.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoiceInk
+          path: VoiceInk.zip
