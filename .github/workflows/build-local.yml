@@ -5,17 +5,26 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select latest Xcode
+      # cohere-metal's Metal 4 kernels don't build with Xcode 26.6; its author tests with 27.1.
+      - name: Select Xcode 27.1
         run: |
-          XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
-          sudo xcode-select -s "$XCODE"
+          sudo xcode-select -s /Applications/Xcode_27.1.app
           xcodebuild -version
           swift --version
+          xcrun metal --version
+
+      # The image's Homebrew CMake needs a newer macOS than the image runs (actions/runner-images#15460).
+      - name: Install CMake
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cmake-venv"
+          "$RUNNER_TEMP/cmake-venv/bin/pip" install cmake
+          "$RUNNER_TEMP/cmake-venv/bin/cmake" --version
+          echo "$RUNNER_TEMP/cmake-venv/bin" >> "$GITHUB_PATH"
 
       - name: Cache whisper.xcframework
         uses: actions/cache@v4
